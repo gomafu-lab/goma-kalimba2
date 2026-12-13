@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ごまカリンバ | カリンバチューナー</title>
+<style>
+  :root{--bg:#fff8ec;--card:#fff;--ink:#3b2f2f;--sub:#8a7a72;--accent:#e88ca0;--good:#2e9e6b;--warn:#d98a2b;--line:#f0dfd2}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:28px;margin:8px 0 2px;text-align:center}
+  .lead{text-align:center;color:var(--sub);margin:0 0 18px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(120,80,40,.07);margin-bottom:14px}
+  .note{font-size:64px;font-weight:800;text-align:center;line-height:1.05}
+  .freq{text-align:center;color:var(--sub);font-variant-numeric:tabular-nums;min-height:1.4em}
+  .cents{text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-height:1.4em}
+  .cents.good{color:var(--good)} .cents.off{color:var(--warn)}
+  .meter{position:relative;height:14px;background:linear-gradient(90deg,#f3c6c6,#f7e3b8 38%,#bfe6cf 50%,#f7e3b8 62%,#f3c6c6);border-radius:99px;margin:14px 4px 4px}
+  .needle{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:var(--ink);left:50%;transform:translateX(-50%);transition:left .08s linear}
+  .scale{display:flex;justify-content:space-between;color:var(--sub);font-size:11px;margin:0 2px}
+  button{font:inherit;border:0;border-radius:14px;padding:13px 16px;cursor:pointer}
+  .primary{width:100%;background:var(--accent);color:#fff;font-weight:700;font-size:17px}
+  .primary:disabled{opacity:.55}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .row button{flex:1;background:#fdf0e4;color:var(--ink);font-weight:600}
+  .row button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .tines{display:grid;grid-template-columns:repeat(17,1fr);gap:3px;align-items:start;margin-top:6px}
+  .tine{padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--sub);font-size:10px}
+  .bar{width:100%;max-width:18px;border-radius:4px 4px 8px 8px;background:linear-gradient(#d9dde3,#aab2bd);border:1px solid #98a2ae}
+  .tine.sel{color:var(--ink);font-weight:800}
+  .tine.sel .bar{background:linear-gradient(#f6b8c6,#e88ca0);border-color:#d9778f}
+  .tine.heard .bar{outline:3px solid #bfe6cf}
+  h2{font-size:16px;margin:0 0 8px}
+  p,li{font-size:14px;line-height:1.7}
+  ul{margin:0;padding-left:1.2em}
+  .small{color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🦭 ごまカリンバ</h1>
+  <p class="lead">17キー・C調カリンバ用チューナー（A4 = 440Hz）</p>
+
+  <section class="card" aria-live="polite">
+    <div class="note" id="note">--</div>
+    <div class="freq" id="freq">マイクを開始して、キーを1本だけ弾いてください</div>
+    <div class="cents" id="cents"></div>
+    <div class="meter"><div class="needle" id="needle"></div></div>
+    <div class="scale"><span>-50¢ 低い</span><span>0</span><span>+50¢ 高い</span></div>
+    <div style="height:14px"></div>
+    <button class="primary" id="start">🎤 マイクでチューニング開始</button>
+    <div class="row">
+      <button id="modeTarget" aria-pressed="true">選んだキーと比較</button>
+      <button id="modeAuto" aria-pressed="false">一番近い音を自動判定</button>
+    </div>
+    <div class="row">
+      <button id="playRef">🔊 目標の音を聞く</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>調律するキーを選ぶ</h2>
+    <div class="tines" id="tines"></div>
+    <p class="small">真ん中が C4。左右の並びは一般的な17キーC調の配置です。タップで目標キーを切り替えられます。</p>
+  </section>
+
+  <section class="card">
+    <h2>合わせ方</h2>
+    <ul>
+      <li><b>低い（−）</b>とき：キーを少し押し込んで短くすると音が高くなります。</li>
+      <li><b>高い（＋）</b>とき：キーを少し引き出して長くすると音が低くなります。</li>
+      <li>付属のチューニングハンマーで、ほんの少しずつ叩いて調整してください。</li>
+      <li>±5セント以内なら、実用上ほぼ合っています。</li>
+    </ul>
+    <p class="small">静かな場所で、スマホをカリンバに近づけて1音ずつ弾くと安定します。マイクの音声は端末内だけで処理され、送信されません。</p>
+  </section>
+</main>
+<script>
+"use strict";
+// Left-to-right layout of a typical 17-key kalimba in C major.
+const LAYOUT = ["D6","B5","G5","E5","C5","A4","F4","D4","C4","E4","G4","B4","D5","F5","A5","C6","E6"];
+const SEMI = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+function nameToMidi(name){
+  const m = name.match(/^([A-G]#?)(\d)$/);
+  return 12 * (Number(m[2]) + 1) + SEMI[m[1]];
+}
+function midiToFreq(midi){ return 440 * Math.pow(2, (midi - 69) / 12); }
+function midiToName(midi){ return NAMES[midi % 12] + (Math.floor(midi / 12) - 1); }
+
+let targetName = "C4";
+let autoMode = false;
+let audioCtx = null, analyser = null, stream = null, rafId = null;
+const history = [];
+
+const $ = id => document.getElementById(id);
+const tinesEl = $("tines");
+LAYOUT.forEach((name, i) => {
+  const midi = nameToMidi(name);
+  // Longer bar = lower note, like a real kalimba.
+  const height = 46 + (nameToMidi("E6") - midi) * 3.2;
+  const b = document.createElement("button");
+  b.className = "tine" + (name === targetName ? " sel" : "");
+  b.dataset.name = name;
+  b.setAttribute("aria-label", name + " を目標にする");
+  b.innerHTML = `<span class="bar" style="height:${height}px"></span><span>${name}</span>`;
+  b.addEventListener("click", () => selectTarget(name));
+  tinesEl.appendChild(b);
+});
+function selectTarget(name){
+  targetName = name;
+  document.querySelectorAll(".tine").forEach(el =>
+    el.classList.toggle("sel", el.dataset.name === name));
+}
+$("modeTarget").addEventListener("click", () => setMode(false));
+$("modeAuto").addEventListener("click", () => setMode(true));
+function setMode(auto){
+  autoMode = auto;
+  $("modeTarget").setAttribute("aria-pressed", String(!auto));
+  $("modeAuto").setAttribute("aria-pressed", String(auto));
+}
+$("playRef").addEventListener("click", async () => {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  await audioCtx.resume();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = midiToFreq(nameToMidi(targetName));
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 1.7);
+});
+
+// Autocorrelation pitch detection with parabolic interpolation.
+function detectPitch(buf, sampleRate){
+  let rms = 0;
+  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.008) return null;
+
+  const minFreq = 180, maxFreq = 1600; // covers C4..E6 with margin
+  const minLag = Math.floor(sampleRate / maxFreq);
+  const maxLag = Math.min(buf.length - 1, Math.ceil(sampleRate / minFreq));
+  let bestLag = -1, bestCorr = 0;
+  const corr = new Float32Array(maxLag + 1);
+  for (let lag = minLag; lag <= maxLag; lag++){
+    let sum = 0;
+    for (let i = 0; i < buf.length - lag; i++) sum += buf[i] * buf[i + lag];
+    corr[lag] = sum;
+    if (sum > bestCorr){ bestCorr = sum; bestLag = lag; }
+  }
+  if (bestLag <= 0) return null;
+  // Prefer the earliest strong peak to avoid octave-down errors.
+  for (let lag = minLag + 1; lag < bestLag; lag++){
+    if (corr[lag] > bestCorr * 0.9 && corr[lag] >= corr[lag - 1] && corr[lag] >= corr[lag + 1]){
+      bestLag = lag; break;
+    }
+  }
+  let shift = 0;
+  if (bestLag > minLag && bestLag < maxLag){
+    const a = corr[bestLag - 1], b = corr[bestLag], c = corr[bestLag + 1];
+    const denom = a - 2 * b + c;
+    if (denom !== 0) shift = 0.5 * (a - c) / denom;
+  }
+  return sampleRate / (bestLag + shift);
+}
+
+function render(freq){
+  const midiFloat = 69 + 12 * Math.log2(freq / 440);
+  const heardMidi = Math.round(midiFloat);
+  const targetMidi = autoMode ? heardMidi : nameToMidi(targetName);
+  const cents = Math.round((midiFloat - targetMidi) * 100);
+  $("note").textContent = autoMode ? midiToName(heardMidi) : targetName;
+  $("freq").textContent =
+    `${freq.toFixed(1)} Hz（目標 ${midiToFreq(targetMidi).toFixed(1)} Hz）` +
+    (autoMode ? "" : ` ／ 聞こえた音は約 ${midiToName(heardMidi)}`);
+  const cEl = $("cents");
+  if (Math.abs(cents) <= 5){
+    cEl.textContent = `✓ 合っています（${cents >= 0 ? "+" : ""}${cents}¢）`;
+    cEl.className = "cents good";
+  } else {
+    cEl.textContent = cents < 0
+      ? `${cents}¢ 低い → 少し押し込む`
+      : `+${cents}¢ 高い → 少し引き出す`;
+    cEl.className = "cents off";
+  }
+  const clamped = Math.max(-50, Math.min(50, cents));
+  $("needle").style.left = (50 + clamped) + "%";
+  document.querySelectorAll(".tine").forEach(el =>
+    el.classList.toggle("heard", el.dataset.name === midiToName(heardMidi)));
+}
+
+function loop(){
+  const buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  const freq = detectPitch(buf, audioCtx.sampleRate);
+  if (freq && freq > 150 && freq < 1800){
+    history.push(freq);
+    if (history.length > 5) history.shift();
+    const sorted = [...history].sort((a, b) => a - b);
+    render(sorted[Math.floor(sorted.length / 2)]);
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+$("start").addEventListener("click", async () => {
+  const btn = $("start");
+  if (stream){ // stop
+    cancelAnimationFrame(rafId);
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    btn.textContent = "🎤 マイクでチューニング開始";
+    return;
+  }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    await audioCtx.resume();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 4096;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    history.length = 0;
+    btn.textContent = "⏹ 停止";
+    $("freq").textContent = "キーを1本だけ弾いてください";
+    loop();
+  }catch(e){
+    $("freq").textContent = "マイクを使えませんでした。ブラウザのマイク許可を確認してください（HTTPSが必要です）。";
+  }
+});
+</script>
+</body>
+</html>
