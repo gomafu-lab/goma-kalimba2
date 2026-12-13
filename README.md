@@ -2,7 +2,7 @@
 
 17キー・C調カリンバ用のWebチューナーです。
 
-▶ **実験ページ**: https://gomafu-lab.github.io/goma-kalimba/
+▶ **実験ページ**: https://gomafu-lab.github.io/goma-kalimba2/
 
 ## できること
 
